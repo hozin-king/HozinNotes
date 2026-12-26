@@ -61,6 +61,8 @@
         <activity android:name=".ui.DriveBackupListActivity" android:exported="false" />
         <activity android:name=".ui.MoodStatsActivity" android:exported="false" />
         <activity android:name=".ui.StatsActivity" android:exported="false" />
+        <activity android:name=".ui.AsetCatatanActivity" android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.mindmap.MindmapActivity" android:exported="false" />
 
         <activity android:name=".chat.LoginActivity" android:exported="false" />
