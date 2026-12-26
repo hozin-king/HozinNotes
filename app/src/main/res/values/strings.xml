@@ -104,4 +104,14 @@
     <string name="font_size_xlarge">Sangat besar</string>
 
     <string name="aset_title">Daftar Aset</string>
+    <string name="settings_sync">Sinkronisasi Cloudflare</string>
+    <string name="sync_desc">Teks catatan disinkronkan dua arah lewat Cloudflare Worker + D1. Teks dienkripsi di HP sebelum dikirim; server hanya menyimpan hasil enkripsi. Catatan terkunci tidak disinkronkan. Lokal tetap jalan offline.</string>
+    <string name="sync_pass_hint">Kata sandi sinkron (min. 6 karakter, sama di semua perangkat)</string>
+    <string name="sync_now">Sinkronkan sekarang</string>
+    <string name="sync_running">Menyinkronkan…</string>
+    <string name="sync_done">Sinkron selesai: %1$d terkirim, %2$d diterima, %3$d konflik</string>
+    <string name="sync_failed">Sinkron gagal: %1$s</string>
+    <string name="sync_pass_short">Kata sandi sinkron minimal 6 karakter</string>
+    <string name="sync_status_never">Belum pernah sinkron</string>
+    <string name="sync_status_last">Sinkron terakhir: %1$s</string>
 </resources>
