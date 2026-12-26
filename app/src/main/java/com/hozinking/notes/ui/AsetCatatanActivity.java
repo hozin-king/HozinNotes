@@ -8,6 +8,8 @@ import android.content.res.Configuration;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -24,6 +26,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -61,6 +64,28 @@ public class AsetCatatanActivity extends AppCompatActivity {
     private static final String[] GAMES = {"ff22lan", "bussid"};
     private static final String[] GAME_LABELS = {"FF22LAN", "BUSSID"};
 
+    // Pratinjau ringan: satu atlas WebP 480x192 (10 thumbnail 96px, ~11 KB)
+    // untuk contoh tekstur/minimap/terrain/mesh; aset lain ikon jenis teks.
+    private static final java.util.Map<String,Integer> PRATINJAU = new java.util.HashMap<>();
+    static {
+        String[] kode = {"6b486fde189898a44a21af96f6feb0dc","1b736daafc0032b479be8b842197948c",
+            "65450c899c5b051459e4f581f5940a70","0444c72f9e10cab46a7e5f2beb345410",
+            "15c561ecff652bf4da6f798b02c85827","5e339f923d8a33d46ac15500b23e4477",
+            "b8b5eb458e2f2e240adb05576259e4d4","ef05c60c0311d7e43aac3a0e5a69a0a4",
+            "dfd505783b7cea345a96910e8b443136","c2dcec6d388ebb243b5725bd9ff16cfa",
+            "puddles","asphalt_repair_cracks","Asphalt_Refl_Norm"};
+        for (int i = 0; i < kode.length; i++) PRATINJAU.put(kode[i], i);
+    }
+    private Bitmap atlas;
+    private Bitmap thumbnail(String kodename) {
+        Integer idx = PRATINJAU.get(kodename);
+        if (idx == null) return null;
+        try {
+            if (atlas == null) atlas = BitmapFactory.decodeStream(getAssets().open("pratinjau.webp"));
+            if (atlas == null) return null;
+            return Bitmap.createBitmap(atlas, (idx % 5) * 96, (idx / 5) * 96, 96, 96);
+        } catch (Exception e) { return null; }
+    }
     private AsetDb db;
     private final Handler main = new Handler(Looper.getMainLooper());
     private int game = 0;
@@ -83,14 +108,14 @@ public class AsetCatatanActivity extends AppCompatActivity {
 
     /** SQLite kecil: satu tabel, indeks (game, nama) dan (game, kodename). */
     static final class AsetDb extends SQLiteOpenHelper {
-        AsetDb(Context c) { super(c, "daftar-aset.db", null, 1); }
+        AsetDb(Context c) { super(c, "daftar-aset.db", null, 2); }
         @Override public void onCreate(SQLiteDatabase d) {
             d.execSQL("CREATE TABLE aset(game TEXT, jenis TEXT, nama TEXT, kodename TEXT, info TEXT)");
             d.execSQL("CREATE INDEX idx_aset_nama ON aset(game, nama)");
             d.execSQL("CREATE INDEX idx_aset_kode ON aset(game, kodename)");
             d.execSQL("CREATE INDEX idx_aset_jenis ON aset(game, jenis)");
         }
-        @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { }
+        @Override public void onUpgrade(SQLiteDatabase d, int o, int n) { d.execSQL("DROP TABLE IF EXISTS aset"); onCreate(d); }
     }
 
     @Override
@@ -476,6 +501,30 @@ public class AsetCatatanActivity extends AppCompatActivity {
         return "Aset " + j.toLowerCase(Locale.US) + " permainan";
     }
 
+    /** Panduan edit per jenis aset: berkas ini enaknya diedit bagaimana. */
+    static String editHint(Row r) {
+        String j = r.jenis;
+        if (j.equals("Tekstur") || j.equals("Texture2D") || j.equals("Sprite") || j.equals("Cubemap"))
+            return "Edit: ganti gambar ukuran & format sama persis, jangan ubah dimensi";
+        if (j.equals("Mesh 3D") || j.equals("Mesh"))
+            return "Edit: ekspor OBJ, ubah bentuk, impor lagi jumlah titik/segitiga sama";
+        if (j.equals("Audio") || j.equals("AudioClip"))
+            return "Edit: ganti bunyi durasi & ukuran berkas sama persis";
+        if (j.equals("Material"))
+            return "Edit: ubah warna/kilap/pantulan, teksturnya jangan diganti nama";
+        if (j.equals("GameObject"))
+            return "Edit: jangan hapus/renama, ubah lewat tekstur/material/mesh anaknya";
+        if (j.equals("MonoScript") || j.equals("MonoBehaviour"))
+            return "Jangan diedit dari aset: ini logika, ubah lewat server/kode";
+        if (j.equals("AnimationClip") || j.equals("AnimatorController") || j.equals("Avatar"))
+            return "Edit berisiko: struktur tulang/klip harus sama persis";
+        if (j.equals("PhysicMaterial"))
+            return "Edit: angka gesekan/pantulan saja, kecil-kecil dulu";
+        if (j.equals("Prefab Bus"))
+            return "Edit: kecepatan di prefab ini, cadangan .bak dulu";
+        return "Edit: cadangan dulu, ukuran & struktur berkas dipertahankan";
+    }
+
     private void copy(String label, String value) {
         ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
         if (cm != null) cm.setPrimaryClip(ClipData.newPlainText(label, value));
@@ -487,9 +536,10 @@ public class AsetCatatanActivity extends AppCompatActivity {
 
         final class Holder extends RecyclerView.ViewHolder {
             final TextView nama, kode, meta, desc;
+            final ImageView thumb;
             final ImageButton copyBtn;
-            Holder(View v, TextView n, TextView k, TextView m, TextView d, ImageButton b) {
-                super(v); nama = n; kode = k; meta = m; desc = d; copyBtn = b;
+            Holder(View v, TextView n, TextView k, TextView m, TextView d, ImageButton b, ImageView t) {
+                super(v); nama = n; kode = k; meta = m; desc = d; copyBtn = b; thumb = t;
             }
         }
 
@@ -500,6 +550,12 @@ public class AsetCatatanActivity extends AppCompatActivity {
             row.setPadding(dp(16), dp(11), dp(8), dp(11));
             row.setBackgroundResource(android.R.drawable.list_selector_background);
 
+            ImageView thumb = new ImageView(parent.getContext());
+            thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            thumb.setBackground(glass(0x33FFFFFF, 10));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(dp(48), dp(48));
+            tlp.rightMargin = dp(12);
+            row.addView(thumb, tlp);
             LinearLayout texts = new LinearLayout(parent.getContext());
             texts.setOrientation(LinearLayout.VERTICAL);
             TextView nama = new TextView(parent.getContext());
@@ -549,7 +605,7 @@ public class AsetCatatanActivity extends AppCompatActivity {
             dlp.leftMargin = dp(16);
             wrap.addView(divider, dlp);
             wrap.setLayoutParams(new RecyclerView.LayoutParams(-1, -2));
-            return new Holder(wrap, nama, kode, meta, desc, copyBtn);
+            return new Holder(wrap, nama, kode, meta, desc, copyBtn, thumb);
         }
 
         @Override
@@ -557,8 +613,12 @@ public class AsetCatatanActivity extends AppCompatActivity {
             Row r = rows.get(pos);
             h.nama.setText(r.nama.isEmpty() ? "(tanpa nama)" : r.nama);
             h.kode.setText(r.kodename);
-            h.desc.setText(describe(r));
+            h.desc.setText(describe(r) + " · " + editHint(r));
             h.meta.setText(r.info.isEmpty() ? r.jenis : r.jenis + "\n" + r.info);
+            Bitmap bm = thumbnail(r.kodename);
+            if (bm == null) bm = thumbnail(r.nama);
+            h.thumb.setImageBitmap(bm);
+            h.thumb.setVisibility(bm == null ? View.GONE : View.VISIBLE);
             h.itemView.setOnClickListener(v -> copy("Kodename", r.kodename));
             h.itemView.setOnLongClickListener(v -> { copy("Nama aset", r.nama); return true; });
             h.copyBtn.setOnClickListener(v -> copy("Kodename", r.kodename));
