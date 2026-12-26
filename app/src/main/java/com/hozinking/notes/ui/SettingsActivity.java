@@ -298,6 +298,44 @@ public class SettingsActivity extends AppCompatActivity {
             rescheduleIfNeeded();
         });
 
+        // ---------- Sinkronisasi Cloudflare (Worker + D1) ----------
+        {
+            android.widget.EditText etSyncPass = findViewById(R.id.sync_pass);
+            TextView tvSyncStatus = findViewById(R.id.sync_status);
+            Runnable refreshSyncStatus = () -> {
+                long last = com.hozinking.notes.sync.NotesSync.lastSyncAt(this);
+                tvSyncStatus.setText(last == 0
+                        ? getString(R.string.sync_status_never)
+                        : getString(R.string.sync_status_last,
+                                java.text.DateFormat.getDateTimeInstance()
+                                        .format(new java.util.Date(last))));
+            };
+            refreshSyncStatus.run();
+            findViewById(R.id.btn_sync_now).setOnClickListener(v -> {
+                String pass = etSyncPass.getText().toString();
+                if (pass.length() >= 6) {
+                    com.hozinking.notes.sync.NotesSync.setPassphrase(this, pass);
+                } else if (!com.hozinking.notes.sync.NotesSync.isConfigured(this)) {
+                    Toast.makeText(this, R.string.sync_pass_short,
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
+                tvSyncStatus.setText(R.string.sync_running);
+                new Thread(() -> {
+                    com.hozinking.notes.sync.NotesSync.Result r =
+                            com.hozinking.notes.sync.NotesSync.syncNow(this);
+                    mainH.post(() -> {
+                        if (r.error != null) {
+                            tvSyncStatus.setText(getString(R.string.sync_failed, r.error));
+                        } else {
+                            tvSyncStatus.setText(getString(R.string.sync_done,
+                                    r.pushed, r.pulled, r.conflicts));
+                        }
+                    });
+                }).start();
+            });
+        }
+
         // ---------- Chat: URL Worker ----------
         android.widget.EditText etWorkerUrl = findViewById(R.id.chat_worker_url);
         String activeUrl = com.hozinking.notes.chat.ChatConfig.baseUrl(this);
