@@ -1,0 +1,11 @@
+name = "hozin-notes-sync"
+main = "src/index.js"
+compatibility_date = "2024-01-01"
+
+# D1 yang SUDAH ADA (stopwatch-db), bukan database baru.
+# Isi database_id dengan id stopwatch-db yang sudah ada di akun Cloudflare Kas:
+#   wrangler d1 list   ->  cari stopwatch-db
+[[d1_databases]]
+binding = "DB"
+database_name = "stopwatch-db"
+database_id = "REPLACE_WITH_STOPWATCH_DB_ID"
