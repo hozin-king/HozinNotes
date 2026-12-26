@@ -55,21 +55,18 @@ jobs:
       with:
         name: Hozin Notes ${{ github.ref_name }}
         body: |
-          Hozin Notes v1.23
-          Tanggal rilis: 23 Oktober 2026
+          Hozin Notes ${{ github.ref_name }}
 
           Isi rilis:
-          - Riwayat revisi catatan: setiap suntingan tersimpan sebagai
-            revisi, riwayat revisi bisa dibuka dari editor dan versi
-            sebelumnya dapat dipulihkan.
-          - Cari & ganti teks di dalam editor catatan.
-          - Perbaikan internal: error compile (import NoteRevision &
-            RevisionDao di NoteRepository) yang menggagalkan build
-            v1.23 pertama sudah diperbaiki.
+          - Daftar Aset: catatan kodename aset FF22LAN (7.802 aset) dan
+            BUSSID (10.257 objek), bisa dicari nama hasil ekstraknya,
+            ketuk baris untuk menyalin kodename. Data di SQLite terindeks,
+            daftar RecyclerView berpaging agar tidak lag.
+          - UI glassmorphism mengikuti tema Hozin Notes.
 
-          Pemasangan: unduh HozinNotes-v1.23.apk dari halaman ini, lalu
-          pasang di perangkat Android (minimum Android 8.0).
+          Pemasangan: unduh APK dari halaman ini, lalu pasang di
+          perangkat Android (minimum Android 8.0).
 
           Catatan: APK ini build release dari GitHub Actions,
-          ditandatangani dengan keystore rilis proyek.
+          ditandatangani dengan keystore rilis proyek dari Secrets.
         files: ${{ github.workspace }}/HozinNotes-${{ github.ref_name }}.apk
